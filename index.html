@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roar, Stomp, Color!</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#EAF6DF;--ink:#2B5A1A;--panel:#FFFFFF;--line:#B5D9A0;--btn:#3F8F2B;--btnink:#FFFFFF;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12301A;--ink:#E3F6D8;--panel:#1D4A27;--line:#2F6B3A;--btn:#7ED957;--btnink:#10300F;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12301A;--ink:#E3F6D8;--panel:#1D4A27;--line:#2F6B3A;--btn:#7ED957;--btnink:#10300F;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2","Nunito","Trebuchet MS",system-ui,sans-serif;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 14px 28px}
+h1{margin:0;font-size:clamp(28px,6vw,40px);font-weight:700;line-height:1.1;text-align:center}
+.sub{margin:0;font-size:17px;text-align:center}
+.paper{width:100%;max-width:440px;background:#fff;border:4px solid var(--line);border-radius:20px;padding:8px;touch-action:manipulation}
+svg{display:block;width:100%;height:auto;max-height:62vh}
+.r{fill:#fff;cursor:pointer;stroke:#1b1b1b;stroke-width:6;stroke-linejoin:round;stroke-linecap:round}
+.l{fill:none;pointer-events:none;stroke:#1b1b1b;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.k{fill:#1b1b1b;pointer-events:none}
+.pal{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;width:100%;max-width:440px}
+.sw{aspect-ratio:1;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 2px var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 4px var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;width:100%;max-width:440px}
+button.b,select{font:inherit;font-weight:700;font-size:17px;background:var(--btn);color:var(--btnink);border:0;border-radius:14px;padding:8px 16px;min-height:44px;cursor:pointer}
+select{max-width:100%}
+button.b:focus-visible,.sw:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.lbl{font-weight:700;font-size:18px;text-align:center;flex:1;min-width:150px}
+.done{font-size:20px;font-weight:700;min-height:28px;text-align:center}
+</style>
+</head>
+<body>
+<h1>Roar, Stomp, Color!</h1>
+<p class="sub">Pick a color, then tap a shape to fill it.</p>
+<div class="paper"><div id="art" role="img" aria-label="Coloring page"></div></div>
+<div class="pal" id="pal"></div>
+<div class="row"><button class="b" id="undo">Undo</button><button class="b" id="clear">Start over</button></div>
+<div class="row"><button class="b" id="prev" aria-label="Previous page">Back</button><span class="lbl" id="lbl"></span><button class="b" id="next" aria-label="Next page">Next</button></div>
+<div class="row"><select id="jump" aria-label="Jump to page"></select></div>
+<div class="done" id="done"></div>
+<script>
+var A=function(t,a){return'<'+t+' class="r" '+a+'/>'};
+var e=function(x,y,a,b){return A('ellipse','cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'"')};
+var c=function(x,y,r){return e(x,y,r,r)};
+var p=function(s){return A('polygon','points="'+s+'"')};
+var d=function(s){return A('path','d="'+s+'"')};
+var l=function(s){return'<path class="l" d="'+s+'"/>'};
+var k=function(x,y,r){return'<circle class="k" cx="'+x+'" cy="'+y+'" r="'+r+'"/>'};
+var pp=function(a){var o=[];for(var i=0;i<a.length;i+=2)o.push(Math.round(a[i])+','+Math.round(a[i+1]));return p(o.join(' '))};
+var face=function(x,y,s){s=s||1;return[-1,1].map(function(i){return c(x+i*28*s,y,16*s)+k(x+i*28*s+3*s,y+3*s,6*s)}).join('')+l('M'+(x-20*s)+' '+(y+34*s)+'Q'+x+' '+(y+54*s)+' '+(x+20*s)+' '+(y+34*s))};
+var g=function(a,x,y,s){return'<g transform="rotate('+a+' '+x+' '+y+')">'+s+'</g>'};
+var F=function(s){return'<g transform="translate(400 0) scale(-1 1)">'+s+'</g>'};
+var fl=function(x,y){return[[0,-16],[16,0],[0,16],[-16,0]].map(function(o){return c(x+o[0],y+o[1],12)}).join('')+c(x,y,10)};
+var bu=function(a){return a.map(function(o){return c(o[0],o[1],o[2])}).join('')};
+var st=function(x,y,r){var o=[];for(var i=0;i<10;i++){var a=(-90+36*i)*Math.PI/180,q=i%2?r*.45:r;o.push(x+q*Math.cos(a),y+q*Math.sin(a))}return pp(o)};
+var pr=function(x,y,s){return e(x,y,32*s,40*s)+c(x-34*s,y-34*s,14*s)+c(x,y-48*s,15*s)+c(x+34*s,y-34*s,14*s)};
+var bone=function(x,y,n,a){return g(a,x,y,e(x,y,n,10)+c(x-n,y-12,14)+c(x-n,y+12,14)+c(x+n,y-12,14)+c(x+n,y+12,14))};
+var wv=function(y){return d('M0 '+y+'Q50 '+(y-30)+' 100 '+y+'T200 '+y+'T300 '+y+'T400 '+y+'V480H0Z')};
+var gd=e(200,465,205,30);
+var D=function(x,y,s,o){o=o||{};var nk=o.nk||0,hx=x+75*s,hy=y-48*s-nk*s,r='';
+r+=pp([x-55*s,y-8*s,x-145*s,y+30*s,x-50*s,y+35*s]);
+if(o.club)r+=c(x-145*s,y+30*s,22*s);
+r+=e(x-30*s,y+52*s,19*s,30*s)+e(x+30*s,y+52*s,19*s,30*s);
+if(o.pl)[-35,0,35].forEach(function(q){r+=pp([x+q*s-15*s,y-45*s,x+q*s,y-90*s,x+q*s+15*s,y-45*s])});
+if(nk)r+=e(x+58*s,y-24*s-nk*s/2,22*s,(32+nk/2)*s);
+r+=e(x,y,72*s,52*s);
+if(o.fr)r+=e(hx-8*s,hy-12*s,48*s,52*s);
+if(o.cr)r+=g(-25,hx,hy,e(hx-40*s,hy-35*s,52*s,11*s));
+r+=e(hx,hy,40*s,32*s);
+if(o.h)r+=pp([hx+8*s,hy-26*s,hx+22*s,hy-70*s,hx+30*s,hy-24*s])+pp([hx+36*s,hy-6*s,hx+68*s,hy-14*s,hx+38*s,hy+14*s]);
+if(o.dome)r+=c(hx,hy-30*s,24*s);
+if(o.t)r+=pp([hx+8*s,hy+22*s,hx+16*s,hy+36*s,hx+24*s,hy+22*s])+pp([hx+26*s,hy+20*s,hx+34*s,hy+34*s,hx+40*s,hy+18*s]);
+r+=c(hx+4*s,hy-8*s,10*s)+k(hx+7*s,hy-6*s,5*s)+l('M'+(hx-6*s)+' '+(hy+16*s)+'Q'+(hx+14*s)+' '+(hy+26*s)+' '+(hx+30*s)+' '+(hy+12*s));
+return r};
+var P=[
+["T-Rex Roar",c(60,70,36)+D(160,330,1.1,{t:1})+gd],
+["Triceratops Friend",D(150,330,1.05,{h:1,fr:1})+gd+fl(340,110)],
+["Stegosaurus Plates",D(165,330,1.1,{pl:1})+gd+c(70,90,30)+c(100,75,22)],
+["Long-Neck Giant",d('M322 440V290H342V440Z')+e(332,230,62,72)+D(120,360,.9,{nk:110})+gd],
+["Hatching Baby",c(200,250,62)+face(200,245,.9)+d('M110 330L140 300L170 330L200 300L230 330L260 300L290 330Q300 440 200 450Q100 440 110 330Z')+p('105,320 130,265 160,312')+p('160,305 190,255 215,305')+p('240,305 270,250 295,320')+d('M60 120C40 90 20 120 60 150C100 120 80 90 60 120Z')+d('M340 90C320 60 300 90 340 120C380 90 360 60 340 90Z')],
+["Flying Pterodactyl",p('190,250 20,150 70,270 110,255 140,300 180,270')+p('210,250 380,150 330,270 290,255 260,300 220,270')+p('190,330 200,430 210,330')+e(200,280,40,60)+c(200,190,38)+p('175,195 100,215 175,225')+p('215,160 275,140 240,195')+c(210,182,10)+k(212,184,5)],
+["Speedy Raptor",l('M20 260H80M10 300H70M25 340H75')+D(170,330,1,{t:1})+gd+d('M330 460Q340 380 360 350Q370 400 350 460Z')+d('M360 460Q380 400 395 390Q395 430 380 460Z')],
+["Armored Ankylosaurus",D(165,335,1.15,{club:1})+c(135,278,16)+c(175,268,18)+c(215,278,16)+gd],
+["Sail-Back Spinosaurus",d('M110 295Q130 180 160 240Q190 150 215 235Q245 170 265 285Z')+D(170,345,1,{t:1})+gd],
+["Gentle Diplodocus",D(120,370,.85,{nk:140})+e(330,260,18,80)+e(330,200,50,40)+gd],
+["Dino Nest",d('M50 380Q200 480 350 380Q330 450 200 460Q70 450 50 380Z')+e(130,350,40,55)+e(200,330,42,60)+e(270,350,40,55)+c(120,340,8)+c(145,365,6)+c(195,315,8)+c(215,345,6)+c(265,340,8)+c(282,365,6)+c(60,100,35)+c(100,85,26)],
+["Smoky Volcano",c(330,80,40)+d('M60 440L160 200H240L340 440Z')+e(200,200,42,14)+d('M200 205Q220 300 190 340Q230 380 215 440H245Q260 380 225 340Q250 280 225 215Z')+c(200,130,30)+c(240,95,24)+c(185,75,20)+gd],
+["Big Footprints",pr(120,130,1.2)+pr(260,270,1.2)+pr(130,410,1)+fl(330,100)],
+["Fossil Dig",bone(100,420,60,-15)+bone(300,430,55,20)+e(200,250,90,70)+c(165,225,22)+c(235,225,22)+p('190,262 210,262 200,288')+p('150,305 160,330 172,305')+p('185,310 195,335 207,310')+p('220,310 232,335 242,308')+bone(200,130,70,0)],
+["Baby Rex and Balloon",D(150,360,.8,{t:1})+c(320,110,48)+l('M320 158Q300 260 215 320')+c(60,90,30)+c(95,75,22)+gd],
+["Dino Birthday",D(105,340,.8,{})+pp([145,282,165,235,185,282])+c(165,232,9)+d('M240 380H380V450H240Z')+d('M255 320H365V380H255Z')+l('M285 320V292M310 320V288M335 320V292')+e(285,282,8,12)+e(310,278,8,12)+e(335,282,8,12)],
+["Plesiosaur Swim",pp([300,380,385,350,300,420])+e(200,390,110,55)+d('M140 380Q70 300 120 220Q150 170 110 120L150 100Q190 150 160 215Q120 290 190 360Z')+e(115,95,42,26)+c(105,88,8)+k(107,90,4)+e(120,435,40,15)+wv(430)],
+["Ichthyosaur Splash",g(-15,200,260,pp([285,250,355,200,355,305])+e(190,250,110,50)+pp([170,205,195,160,225,210])+e(78,262,32,15)+c(125,238,9)+k(127,240,4)+l('M85 272Q105 284 125 272'))+wv(420)+c(60,150,20)+c(90,100,14)],
+["Crested Parasaurolophus",D(165,330,1.05,{cr:1})+gd+fl(340,100)],
+["Dome-Head Pachy",D(165,330,1.05,{dome:1})+gd+c(60,80,32)],
+["Dino and Butterfly",D(150,340,1,{})+gd+e(300,130,30,40)+e(350,130,30,40)+e(305,180,22,28)+e(345,180,22,28)+e(327,155,6,38)+l('M322 120Q310 90 300 85M332 120Q344 90 354 85')],
+["Leaf Snack",D(120,350,.9,{nk:90})+d('M235 205Q320 160 370 215Q310 275 235 205Z')+l('M240 208L360 215')+gd],
+["Dino Bubble Bath",bu([[90,300,28],[310,290,30],[250,200,18],[150,225,14],[335,200,20],[60,230,16]])+e(200,290,75,58)+face(200,280,.9)+pp([160,235,175,195,190,240])+pp([190,232,205,190,220,235])+d('M40 335H360Q350 445 290 445H110Q50 445 40 335Z')],
+["Ice Cream Dino",D(135,345,1,{})+gd+p('290,290 370,290 330,410')+c(330,262,42)+c(330,212,36)],
+["Best Friends",D(110,360,.7,{})+F(D(110,360,.7,{h:1}))+d('M200 250C180 215 150 245 200 285C250 245 220 215 200 250Z')+gd],
+["Jungle Peekaboo",d('M60 440Q50 300 70 200L90 200Q75 300 90 440Z')+e(80,170,60,40)+d('M310 440Q320 300 330 200L350 200Q340 300 345 440Z')+e(330,170,62,40)+e(200,350,80,60)+c(165,325,24)+k(168,328,9)+c(235,325,24)+k(232,328,9)+e(200,440,160,50)+e(70,440,50,20)],
+["Skateboard Dino",l('M20 230H80M10 270H60')+D(190,300,.8,{})+e(200,420,110,16)+c(150,445,20)+c(250,445,20)],
+["Space Dino",st(60,70,28)+st(340,50,22)+st(330,230,18)+c(330,110,38)+l('M270 110Q330 150 390 110')+e(200,360,72,92)+c(200,195,95)+face(200,200,1.1)],
+["Storytime Dino",D(130,340,.9,{})+d('M240 330Q290 310 340 330V400Q290 380 240 400Z')+l('M290 320V392')+gd],
+["Drummer Dino",D(130,330,.9,{})+d('M240 370H340V430H240Z')+e(290,370,50,14)+l('M215 280L270 358M350 285L305 358')+st(330,180,22)],
+["Cave Campfire",d('M20 460Q20 140 200 120Q380 140 380 460Z')+face(260,290,.75)+pp([170,440,200,360,230,440])+e(200,450,60,12)+st(100,200,22)],
+["Sleepy Dino",c(320,80,42)+st(70,90,22)+e(200,440,170,40)+D(200,360,1,{})+l('M290 200H320L290 230H320M335 150H355L335 170H355')],
+["Rainy Day Umbrella",d('M60 200Q200 60 340 200Q300 180 270 200Q235 175 200 200Q165 175 130 200Q95 180 60 200Z')+l('M200 200V330')+D(170,380,.85,{})+d('M60 250Q75 280 60 285Q45 280 60 250Z')+d('M340 250Q355 280 340 285Q325 280 340 250Z')+d('M110 300Q125 330 110 335Q95 330 110 300Z')],
+["Race Car Dino",c(200,262,36)+face(200,262,.5)+d('M40 365H360Q385 335 335 315L270 285H150L90 315Q30 335 40 365Z')+c(110,380,38)+c(290,380,38)+l('M20 330H50')],
+["Pirate Dino",D(160,330,1,{})+pp([195,262,235,212,275,262])+c(235,212,10)+c(268,285,14)+wv(430)],
+["Kite Day",D(150,385,.8,{})+pp([300,60,350,120,300,180,250,120])+l('M300 60V180M250 120H350M300 180Q280 290 215 335')+c(285,215,12)+c(270,250,12)],
+["Garden Dino",D(130,340,.9,{})+l('M300 455V320')+fl(300,295)+e(268,400,30,12)+e(332,380,30,12)+gd],
+["Dino Family",D(200,320,1,{t:1})+D(110,430,.5,{})+gd],
+["Shooting Star",c(320,100,46)+st(80,80,26)+st(180,60,18)+l('M340 250L110 420')+st(120,400,36)+pp([0,480,100,330,180,420,260,300,340,400,400,330,400,480])+D(300,430,.5,{})],
+["Roar, You Did It!",st(320,100,50)+st(70,90,28)+c(60,260,14)+c(340,260,16)+c(110,200,12)+D(170,340,1.1,{pl:1})+gd]
+];
+var C=["#FF5A5F","#FF9F1C","#FFD23F","#7ED957","#1FAF6B","#2EC4E6","#2F6FED","#8E5CF0","#FF8FC8","#8B5A2B","#9AA5B1","#FFFFFF"];
+var cur=0,color=C[3],fills=P.map(function(){return{}}),stacks=P.map(function(){return[]});
+var art=document.getElementById("art"),pal=document.getElementById("pal"),jump=document.getElementById("jump");
+P.forEach(function(q,i){var o=document.createElement("option");o.value=i;o.textContent=(i+1)+". "+q[0];jump.appendChild(o)});
+function swatches(){pal.innerHTML="";C.forEach(function(c,i){var b=document.createElement("button");b.className="sw";b.style.background=c;b.setAttribute("aria-label",i==11?"Eraser (white)":"Color "+(i+1));b.setAttribute("aria-pressed",c==color);b.onclick=function(){color=c;swatches()};pal.appendChild(b)})}
+function check(){var n=art.querySelectorAll(".r").length,f=Object.keys(fills[cur]).filter(function(q){return fills[cur][q]!="#FFFFFF"}).length;document.getElementById("done").textContent=f>=n?"Great job, little artist!":""}
+function show(){art.innerHTML='<svg viewBox="0 0 400 480" xmlns="http://www.w3.org/2000/svg">'+P[cur][1]+'</svg>';art.setAttribute("aria-label",P[cur][0]);art.querySelectorAll(".r").forEach(function(el,i){el.dataset.i=i;if(fills[cur][i])el.style.fill=fills[cur][i]});document.getElementById("lbl").textContent="Page "+(cur+1)+" of "+P.length;jump.value=cur;check()}
+art.addEventListener("click",function(ev){var t=ev.target.closest(".r");if(!t)return;var i=t.dataset.i;stacks[cur].push([i,fills[cur][i]||null]);fills[cur][i]=color;t.style.fill=color;check()});
+document.getElementById("undo").onclick=function(){var s=stacks[cur].pop();if(!s)return;if(s[1])fills[cur][s[0]]=s[1];else delete fills[cur][s[0]];show()};
+document.getElementById("clear").onclick=function(){fills[cur]={};stacks[cur]=[];show()};
+document.getElementById("prev").onclick=function(){cur=(cur+P.length-1)%P.length;show()};
+document.getElementById("next").onclick=function(){cur=(cur+1)%P.length;show()};
+jump.onchange=function(){cur=+jump.value;show()};
+swatches();show();
+</script>
+</body>
+</html>
